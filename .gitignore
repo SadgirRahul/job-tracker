@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Environment files (secrets) - only the .example files are committed
+.env
+.env.local
+.env.*.local
+
+# Build and test output
+dist/
+coverage/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

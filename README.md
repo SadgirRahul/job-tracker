@@ -1,0 +1,159 @@
+# Job Application Tracker
+
+A full-stack MERN app for tracking job and internship applications, from "Applied" through interviews to an offer or rejection.
+
+> **Status:** in development. Sections marked TODO are filled in as the features are built.
+
+## The problem
+
+When you apply to dozens of roles at once, details get lost in spreadsheets, emails and notes: which stage each application is at, when to follow up, which job description you applied to. This app keeps every application in one place, with its current status, key dates and notes, plus a dashboard that summarizes the search.
+
+## Features
+
+| Feature | Status |
+|---|---|
+| Register and log in (JWT auth, hashed passwords) | TODO |
+| Add, view, edit and delete applications | TODO |
+| Status pipeline: Applied → OA → Interview → Offer / Rejected | TODO |
+| Search, filter by status, sort by date | TODO |
+| Dashboard: count per status, upcoming follow-ups | TODO |
+| Validation on both client and server, with clear error messages | TODO |
+
+## Main user workflows
+
+1. A new user registers, then logs in.
+2. The user adds an application with company, role, status, applied date, job link and notes.
+3. As the application moves forward, the user updates its status and follow-up date.
+4. The user searches and filters the list to find applications quickly.
+5. The dashboard shows how the search is going overall.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite, React Router, Axios |
+| Backend | Node.js, Express 5 |
+| Database | MongoDB with Mongoose |
+| Auth | JSON Web Tokens, bcryptjs |
+| Validation | express-validator (API), Mongoose schema rules (database), form checks (client) |
+| Security | helmet, CORS limited to the client origin, JSON body size limit |
+| Testing | Jest, Supertest, mongodb-memory-server (API); Vitest, React Testing Library (client) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser] --> C[React client<br/>Vite]
+    C -- "HTTP /api (JSON)" --> S[Express API]
+    S --> M[Middleware<br/>auth, validation, errors]
+    M --> R[Routes → Controllers]
+    R --> D[(MongoDB<br/>via Mongoose)]
+```
+
+```
+job-tracker/
+├── client/                 React frontend (Vite)
+│   └── src/
+│       ├── api/            Axios instance and API calls
+│       ├── components/     Reusable UI components
+│       ├── context/        Auth state shared across the app
+│       ├── pages/          One component per screen
+│       └── test/           Test setup
+├── server/                 Express backend
+│   ├── src/
+│   │   ├── config/         Database connection
+│   │   ├── models/         Mongoose schemas
+│   │   ├── controllers/    Request handling and business logic
+│   │   ├── routes/         URL → controller mapping
+│   │   ├── middleware/     Auth check, error handling
+│   │   ├── validators/     Request validation rules
+│   │   ├── utils/          Shared helpers
+│   │   ├── app.js          Builds the Express app (imported by tests)
+│   │   └── server.js       Connects to MongoDB and starts listening
+│   └── tests/              API tests
+├── docs/screenshots/       Screenshots used in this README
+└── CODE0_LOG.md            Notes on Code0 usage during development
+```
+
+`app.js` and `server.js` are kept separate so tests can import the app and send requests to it without opening a port or connecting to the real database.
+
+### API endpoints
+
+TODO: fill in as the routes are built.
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/api/health` | No | API and database status |
+
+### Error responses
+
+TODO: document the JSON error format the API returns.
+
+## Getting started
+
+### Prerequisites
+- Node.js 20 or newer
+- MongoDB running locally, or a MongoDB Atlas connection string
+
+### 1. Clone and install
+```bash
+git clone <repo-url>
+cd job-tracker
+npm run install:all
+```
+
+### 2. Configure environment variables
+```bash
+cp server/.env.example server/.env
+```
+Then edit `server/.env`:
+
+| Variable | Purpose |
+|---|---|
+| `PORT` | API port (default 4000) |
+| `MONGO_URI` | MongoDB connection string |
+| `JWT_SECRET` | Long random string used to sign login tokens |
+| `JWT_EXPIRES_IN` | How long a login lasts, e.g. `7d` |
+| `CLIENT_URL` | Frontend origin allowed by CORS |
+
+### 3. Run in development
+```bash
+npm run dev
+```
+This starts the API on http://localhost:4000 and the React app on http://localhost:5173. Vite forwards `/api` requests to the API.
+
+## Testing
+
+```bash
+npm test                    # API tests, then client tests
+npm test --prefix server    # API tests only
+npm test --prefix client    # client tests only
+```
+
+The API tests start a throwaway in-memory MongoDB, so they never touch your real data. The first run downloads a MongoDB binary, which takes a minute or two. The test database is pinned to MongoDB 8.0 (the long-term-support line) in `server/package.json`.
+
+Jest runs with Node's `--experimental-vm-modules` flag. The MongoDB driver loads Node's `os` module with a dynamic `import()`, which Jest's sandbox only allows with that flag. Without it the driver sends an empty handshake and MongoDB refuses the connection ("Missing required sub-document 'driver' in the client metadata document").
+
+TODO: list what the tests cover, and the manual checks done for the main workflows.
+
+## Screenshots / demo
+
+TODO: add screenshots in `docs/screenshots/` and a link to a short demo video.
+
+## AI development experience: Code0
+
+TODO: after development, summarize how Code0 was used. Pick 3–5 entries from [CODE0_LOG.md](CODE0_LOG.md), and for each one describe:
+- the task
+- how Code0 helped
+- what I verified or changed myself
+- the outcome
+
+**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code. TODO: add anything else.
+
+## Known limitations
+
+TODO: list them honestly as you find them.
+
+## Future improvements
+
+TODO
