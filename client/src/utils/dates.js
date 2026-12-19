@@ -7,6 +7,9 @@ export function todayForInput() {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
+// An ISO date from the API as YYYY-MM-DD for a date input, or '' if there isn't one.
+export const dateForInput = (value) => (value ? value.slice(0, 10) : '')
+
 // The API stores a chosen day as midnight UTC, so it is shown in UTC too.
 // Otherwise people west of London would see the day before.
 export const formatDate = (value) =>

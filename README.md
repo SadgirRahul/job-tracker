@@ -13,8 +13,8 @@ When you apply to dozens of roles at once, details get lost in spreadsheets, ema
 | Feature | Status |
 |---|---|
 | Register and log in (JWT auth, hashed passwords) | Done |
-| Add, view, edit and delete applications | Add and view done; edit and delete TODO |
-| Status pipeline: Applied → OA → Interview → Offer / Rejected | TODO |
+| Add, view, edit and delete applications | Pages done; edit and delete API in progress |
+| Pipeline board: drag a card between Applied, OA, Interview, Offer and Rejected (or use its status menu) | Page done; API in progress |
 | Search, filter by status, sort by date | Done |
 | Dashboard: count per status, upcoming follow-ups | TODO |
 | Validation on both client and server, with clear error messages | TODO |
@@ -170,7 +170,7 @@ TODO: after development, summarize how Code0 was used. Pick 3–5 entries from [
 - what I verified or changed myself
 - the outcome
 
-**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. Code0 built the first version of the create and list routes for applications; Claude Code reviewed them, then fixed and reorganized them (dates, blank fields, list query validation, separate controller and validators, extra tests). Claude Code also wrote the login, register and applications pages, the client-side auth code and their tests. TODO: add anything else.
+**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. Code0 built the first version of the create and list routes for applications; Claude Code reviewed them, then fixed and reorganized them (dates, blank fields, list query validation, separate controller and validators, extra tests). Claude Code also wrote the login, register and applications pages (including the pipeline board), the client-side auth code and their tests. TODO: add anything else.
 
 ## Known limitations
 

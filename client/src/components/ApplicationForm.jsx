@@ -1,33 +1,33 @@
 import { useForm } from '../hooks/useForm'
 import { STATUSES, validateApplication } from '../utils/applicationValidation'
-import { todayForInput } from '../utils/dates'
+import { dateForInput, todayForInput } from '../utils/dates'
 import FormField from './FormField'
 
-export default function ApplicationForm({ onSubmit, onCancel }) {
+// Used for both adding and editing. Pass `application` to edit an existing one.
+export default function ApplicationForm({ application, onSubmit, onCancel }) {
   const { field, message, submitting, handleSubmit } = useForm({
     initialValues: {
-      company: '',
-      role: '',
-      status: 'Applied',
-      appliedDate: todayForInput(),
-      followUpDate: '',
-      jobLink: '',
-      notes: '',
+      company: application?.company ?? '',
+      role: application?.role ?? '',
+      status: application?.status ?? 'Applied',
+      appliedDate: application ? dateForInput(application.appliedDate) : todayForInput(),
+      followUpDate: dateForInput(application?.followUpDate),
+      jobLink: application?.jobLink ?? '',
+      notes: application?.notes ?? '',
     },
     validate: validateApplication,
     onSubmit,
   })
 
   return (
-    <form className="card" onSubmit={handleSubmit} noValidate aria-label="Add application">
-      <h2>Add application</h2>
+    <form onSubmit={handleSubmit} noValidate>
       {message && (
         <p className="form-error" role="alert">
           {message}
         </p>
       )}
       <div className="form-grid">
-        <FormField label="Company" autoFocus {...field('company')} />
+        <FormField label="Company" {...field('company')} />
         <FormField label="Role" {...field('role')} />
         <FormField label="Status" as="select" {...field('status')}>
           {STATUSES.map((status) => (
