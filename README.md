@@ -85,6 +85,8 @@ job-tracker/
 | POST | `/api/auth/register` | No | Create an account; returns a token and the user |
 | POST | `/api/auth/login` | No | Log in; returns a token and the user |
 | GET | `/api/auth/me` | Yes | The logged-in user |
+| POST | `/api/applications` | Yes | Add an application |
+| GET | `/api/applications` | Yes | List your applications. Optional: `?status=`, `?search=` (company or role), `?sort=newest\|oldest` |
 
 Routes marked "Yes" need the header `Authorization: Bearer <token>`.
 
@@ -166,7 +168,7 @@ TODO: after development, summarize how Code0 was used. Pick 3–5 entries from [
 - what I verified or changed myself
 - the outcome
 
-**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. TODO: add anything else.
+**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. Code0 built the first version of the create and list routes for applications; Claude Code reviewed them, then fixed and reorganized them (dates, blank fields, list query validation, separate controller and validators, extra tests). TODO: add anything else.
 
 ## Known limitations
 

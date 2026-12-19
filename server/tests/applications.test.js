@@ -73,6 +73,48 @@ describe('POST /api/applications', () => {
     const res = await createApplication(token, { company: 'Acme', role: 'Engineer', jobLink: 'javascript:alert(1)' });
     expect(res.status).toBe(400);
   });
+
+  it('saves the applied and follow-up dates', async () => {
+    const res = await createApplication(token, {
+      company: 'Acme',
+      role: 'Engineer',
+      appliedDate: '2026-11-01',
+      followUpDate: '2026-12-25',
+    });
+
+    expect(res.status).toBe(201);
+    const saved = await Application.findById(res.body._id);
+    expect(saved.appliedDate).toEqual(new Date('2026-11-01'));
+    expect(saved.followUpDate).toEqual(new Date('2026-12-25'));
+  });
+
+  it.each([
+    ['appliedDate', 'banana'],
+    ['appliedDate', '2026-02-30'],
+    ['followUpDate', '25/12/2026'],
+    ['followUpDate', 20261225],
+  ])('rejects an invalid %s: %j', async (field, value) => {
+    const res = await createApplication(token, { company: 'Acme', role: 'Engineer', [field]: value });
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.map((e) => e.field)).toEqual([field]);
+  });
+
+  it('treats blank optional fields as not provided', async () => {
+    const blank = { jobLink: '', notes: '', appliedDate: '', followUpDate: '' };
+    const res = await createApplication(token, { company: 'Acme', role: 'Engineer', ...blank });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toHaveProperty('appliedDate'); // falls back to the default, now
+    expect(res.body).not.toHaveProperty('followUpDate');
+    expect(res.body).not.toHaveProperty('jobLink');
+    expect(res.body).not.toHaveProperty('notes');
+  });
+
+  it('rejects a request without a token', async () => {
+    const res = await request(app).post('/api/applications').send({ company: 'Acme', role: 'Engineer' });
+    expect(res.status).toBe(401);
+  });
 });
 
 describe('GET /api/applications', () => {
@@ -160,6 +202,45 @@ describe('GET /api/applications', () => {
     expect(res.status).toBe(200);
     expect(res.body.length).toBe(1);
     expect(res.body[0].company).toBe('Test.Corp');
+  });
+
+  it.each(['.*', '(', '['])('treats %s in a search as plain text', async (search) => {
+    const res = await listApplications(ashaToken, `?search=${encodeURIComponent(search)}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it('combines search and status', async () => {
+    const match = await listApplications(ashaToken, '?search=globex&status=Interview');
+    const noMatch = await listApplications(ashaToken, '?search=globex&status=Applied');
+
+    expect(match.body.length).toBe(1);
+    expect(noMatch.body.length).toBe(0);
+  });
+
+  it.each([
+    ['status', '?status=Nope'],
+    ['sort', '?sort=sideways'],
+    ['search', '?search=a&search=b'],
+    ['status', '?status=OA&status=Offer'],
+    ['sort', '?sort=newest&sort=oldest'],
+  ])('rejects an invalid %s: %s', async (field, queryString) => {
+    const res = await listApplications(ashaToken, queryString);
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors.map((e) => e.field)).toEqual([field]);
+  });
+
+  it('ignores blank filters', async () => {
+    const res = await listApplications(ashaToken, '?status=&search=&sort=');
+
+    expect(res.status).toBe(200);
+    expect(res.body.length).toBe(2);
+  });
+
+  it('rejects a request without a token', async () => {
+    expect((await request(app).get('/api/applications')).status).toBe(401);
   });
 
   it('sorts newest first by default', async () => {
