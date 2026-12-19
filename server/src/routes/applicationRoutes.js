@@ -9,7 +9,7 @@ const {
 } = require('../controllers/applicationController');
 const requireAuth = require('../middleware/auth');
 const validate = require('../middleware/validate');
-const { createRules, updateRules, listRules } =require('../validators/applicationValidators');
+const { createRules, updateRules, listRules } = require('../validators/applicationValidators');
 
 const router = express.Router();
 

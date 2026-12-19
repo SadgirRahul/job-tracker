@@ -6,7 +6,7 @@ export const fetchApplications = (filters, signal) =>
 
 export const fetchStats = (signal) => api.get('/applications/stats', { signal }).then((res) => res.data)
 
-export const createApplication= (details) => api.post('/applications', details).then((res) => res.data)
+export const createApplication = (details) => api.post('/applications', details).then((res) => res.data)
 
 export const updateApplication = (id, changes) =>
   api.patch(`/applications/${id}`, changes).then((res) => res.data)
