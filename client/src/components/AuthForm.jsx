@@ -1,39 +1,11 @@
-import { useState } from 'react'
-import { readApiError } from '../utils/apiErrors'
+import { useForm } from '../hooks/useForm'
 import FormField from './FormField'
 
 // The form behind both the login and register pages. They differ only in
 // their fields, their validation rules and what happens on submit.
 export default function AuthForm({ title, submitLabel, fields, validate, onSubmit, children }) {
-  const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, ''])))
-  const [errors, setErrors] = useState({})
-  const [message, setMessage] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-
-  function handleChange(event) {
-    const { name, value } = event.target
-    setValues((current) => ({ ...current, [name]: value }))
-    setErrors((current) => ({ ...current, [name]: undefined }))
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault()
-    const problems = validate(values)
-    setErrors(problems)
-    setMessage('')
-    if (Object.keys(problems).length > 0) return
-
-    setSubmitting(true)
-    try {
-      await onSubmit(values)
-    } catch (error) {
-      const apiError = readApiError(error)
-      setErrors(apiError.fields)
-      setMessage(apiError.message)
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  const initialValues = Object.fromEntries(fields.map((f) => [f.name, '']))
+  const { field, message, submitting, handleSubmit } = useForm({ initialValues, validate, onSubmit })
 
   return (
     <main className="container auth">
@@ -45,14 +17,8 @@ export default function AuthForm({ title, submitLabel, fields, validate, onSubmi
             {message}
           </p>
         )}
-        {fields.map((field) => (
-          <FormField
-            key={field.name}
-            {...field}
-            value={values[field.name]}
-            error={errors[field.name]}
-            onChange={handleChange}
-          />
+        {fields.map(({ name, ...props }) => (
+          <FormField key={name} {...props} {...field(name)} />
         ))}
         <button type="submit" className="button" disabled={submitting}>
           {submitting ? 'Please wait...' : submitLabel}

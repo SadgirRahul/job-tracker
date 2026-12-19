@@ -1,0 +1,7 @@
+import api from './client'
+
+// `signal` lets the caller cancel a request whose answer is no longer needed.
+export const fetchApplications = (filters, signal) =>
+  api.get('/applications', { params: filters, signal }).then((res) => res.data)
+
+export const createApplication = (details) => api.post('/applications', details).then((res) => res.data)

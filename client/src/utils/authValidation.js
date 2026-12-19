@@ -1,3 +1,5 @@
+import { checkRequiredText, onlyErrors } from './validation'
+
 // The same rules as the API (server/src/validators/authValidators.js), checked here
 // first so the user gets an answer straight away. The API still makes the final decision.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -14,16 +16,12 @@ function checkNewPassword(password) {
   if (new TextEncoder().encode(password).length > 72) return 'Password is too long (72 bytes at most)'
 }
 
-function checkName(name) {
-  if (!name.trim()) return 'Name is required'
-  if (name.trim().length > 50) return 'Name cannot be longer than 50 characters'
-}
-
-// Keeps only the fields that have a problem, so an empty object means the form is valid.
-const onlyErrors = (checks) => Object.fromEntries(Object.entries(checks).filter(([, message]) => message))
-
 export const validateLogin = ({ email, password }) =>
   onlyErrors({ email: checkEmail(email), password: password ? undefined : 'Password is required' })
 
 export const validateRegister = ({ name, email, password }) =>
-  onlyErrors({ name: checkName(name), email: checkEmail(email), password: checkNewPassword(password) })
+  onlyErrors({
+    name: checkRequiredText(name, 'Name', 50),
+    email: checkEmail(email),
+    password: checkNewPassword(password),
+  })
