@@ -11,7 +11,7 @@ How the Code0 VS Code extension was used while building this project. Each entry
 - **What I asked Code0:** Write Jest tests for both models, changing no other file.
 - **What Code0 produced or suggested:** 9 tests covering password hashing and hiding, unique emails, and the Application rules.
 - **What I verified or changed myself:** I sent the problem described below back to Code0 and asked it for a fix. The testing was done in the Claude Code review.
-- **What the Claude Code review found:** the rejection tests passed for any error, even the wrong one. I sent this back to Code0, which made each test check the specific field or error code.
+- **What the Claude Code review found:** the rejection tests passed for any error, even the wrong one. I sent this back to Code0, which made each test check the specific field or error code. Removing the password check (`isModified`) from the User model then made the right test fail: "keeps the password working after changing the name".
 - **Outcome:** `server/tests/models.test.js`, commit `17d75e2`. All 27 server tests passed.
 - **Screenshots:** [prompt](docs/screenshots/code0/01-model-tests.png), [follow-up fix](docs/screenshots/code0/01-model-tests-fix.png)
 
@@ -33,7 +33,7 @@ How the Code0 VS Code extension was used while building this project. Each entry
 - **What I asked Code0:** Add the three routes, make sure users can't reach each other's applications, and reject a follow-up date before the applied date. That bug showed up in an entry I made while trying the app.
 - **What Code0 produced or suggested:** A written plan first, then, once I approved it, the routes, the date check and 50 tests.
 - **What I verified or changed myself:** I approved Code0's plan before it changed any code. The testing was done in the Claude Code review.
-- **What the Claude Code review found:** no bugs. Breaking four of the main rules on purpose made Code0's tests fail each time, as they should.
+- **What the Claude Code review found:** no bugs. Breaking four of the main rules on purpose made Code0's tests fail each time, as they should. Dragging, editing and deleting cards in a browser all saved correctly, and a follow-up date before the applied date was refused.
 - **Outcome:** commit `bfbdaef`. All 108 server tests passed.
 - **Screenshots:** [prompt](docs/screenshots/code0/03-edit-delete-api.png), [reading the code before planning](docs/screenshots/code0/03-edit-delete-api-reading.png)
 
@@ -43,7 +43,7 @@ How the Code0 VS Code extension was used while building this project. Each entry
 - **AI provider in Code0:** Claude Code
 - **What I asked Code0:** Add a statistics route and a dashboard page with the total, response rate, a bar for each status, and follow-ups marked as overdue, due today or upcoming.
 - **What Code0 produced or suggested:** A plan, then the route, the page, links in the header, and tests. It said it couldn't check the phone layout itself and asked for that to be checked in a browser.
-- **What I verified or changed myself:** I approved Code0's plan before it changed any code. The testing was done in the Claude Code review.
-- **What the Claude Code review found:** no bugs. It checked the phone layout in Edge at 360px wide, and nothing scrolled sideways.
+- **What I verified or changed myself:** I approved Code0's plan before it changed any code, and opened the finished dashboard on the running site. The detailed testing was done in the Claude Code review.
+- **What the Claude Code review found:** no bugs. It checked the phone layout in Edge at 360px wide, and nothing scrolled sideways. The total, counts and percentage matched the board before and after cards were moved, edited and deleted.
 - **Outcome:** commit `f2757ae`. All 114 server tests and 35 client tests passed.
 - **Screenshot:** [result](docs/screenshots/code0/04-dashboard.png)

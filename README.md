@@ -232,13 +232,13 @@ I used Code0 for four development tasks. Full entries, with prompts and screensh
 ### 3. API to view, edit and delete an application
 - **Task:** add the three routes, and fix a bug that allowed a follow-up date before the applied date.
 - **How Code0 helped:** it wrote a plan, which I approved, then the routes, the fix and 50 tests.
-- **What was checked:** the review found no bugs. Breaking four of the main rules on purpose made Code0's tests fail each time, as they should.
+- **What was checked:** the review found no bugs. Breaking four of the main rules on purpose made Code0's tests fail each time, as they should. Dragging, editing and deleting also worked in a browser.
 - **Outcome:** commit `bfbdaef`.
 
 ### 4. Dashboard
 - **Task:** add a statistics route and a page with the response rate, a bar for each status, and follow-ups.
 - **How Code0 helped:** it planned and built both the API and the page, and pointed out that it couldn't check the phone layout itself.
-- **What was checked:** the review tested the page in a browser at desktop and phone widths and found no bugs.
+- **What was checked:** I opened the finished dashboard on the site. The review tested it in a browser at desktop and phone widths, and its numbers matched the board before and after changes.
 - **Outcome:** commit `f2757ae`.
 
 ### What stood out
