@@ -6,6 +6,9 @@ const AppError = require('../utils/AppError');
 // The only fields a PATCH can change. "user" is left out on purpose.
 const EDITABLE_FIELDS = ['company', 'role', 'status', 'appliedDate', 'followUpDate', 'jobLink', 'notes'];
 
+// Read from the model, so the list of statuses lives in one place.
+const STATUSES = Application.schema.path('status').enumValues;
+
 // Escape regex special characters so a search value is matched literally.
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -68,6 +71,30 @@ async function listApplications(req, res) {
   res.json(applications);
 }
 
+// Numbers for the dashboard. Whether a follow-up is overdue depends on the user's time zone,
+// which the API doesn't know, so the client works that out.
+async function getStats(req, res) {
+  const user = req.user._id;
+  const [groups, followUps] = await Promise.all([
+    Application.aggregate([{ $match: { user } }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+    Application.find({
+      user,
+      followUpDate: { $ne: null }, // also leaves out applications without the field
+      status: { $nin: ['Offer', 'Rejected'] },
+    }).sort({ followUpDate: 1 }),
+  ]);
+
+  // The groups only include statuses that are in use, so start every status at zero.
+  const byStatus = Object.fromEntries(STATUSES.map((status) => [status, 0]));
+  let total = 0;
+  for (const { _id: status, count } of groups) {
+    byStatus[status] = count;
+    total += count;
+  }
+
+  res.json({ total, byStatus, followUps });
+}
+
 async function getApplication(req, res) {
   res.json(await findOwnApplication(req));
 }
@@ -98,6 +125,7 @@ async function deleteApplication(req, res) {
 module.exports = {
   createApplication,
   listApplications,
+  getStats,
   getApplication,
   updateApplication,
   deleteApplication,

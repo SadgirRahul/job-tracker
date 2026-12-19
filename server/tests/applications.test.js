@@ -18,6 +18,9 @@ const createApplication = (token, body) =>
 const listApplications = (token, query = '') =>
   request(app).get(`/api/applications${query}`).set('Authorization', `Bearer ${token}`);
 
+const getStats = (token) =>
+  request(app).get('/api/applications/stats').set('Authorization', `Bearer ${token}`);
+
 const getApplication = (token, id) =>
   request(app).get(`/api/applications/${id}`).set('Authorization', `Bearer ${token}`);
 
@@ -299,6 +302,82 @@ describe('GET /api/applications', () => {
     expect(res.body.length).toBe(2);
     expect(res.body[0].company).toBe('Acme');
     expect(res.body[1].company).toBe('Globex');
+  });
+});
+
+describe('GET /api/applications/stats', () => {
+  const allZero = { Applied: 0, OA: 0, Interview: 0, Offer: 0, Rejected: 0 };
+
+  let ashaToken;
+  let ashaId;
+  let bobId;
+
+  // Saved directly, because the API rejects a follow-up date before the applied date.
+  const add = (user, details) => Application.create({ user, company: 'Acme', role: 'Engineer', ...details });
+
+  beforeEach(async () => {
+    ashaToken = await register(asha);
+    await register(bob);
+    ashaId = (await User.findOne({ email: asha.email }))._id;
+    bobId = (await User.findOne({ email: bob.email }))._id;
+  });
+
+  it('counts applications by status, including statuses with none', async () => {
+    await add(ashaId, { status: 'Applied' });
+    await add(ashaId, { status: 'Applied' });
+    await add(ashaId, { status: 'Interview' });
+    await add(ashaId, { status: 'Rejected' });
+
+    const res = await getStats(ashaToken);
+
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(4);
+    expect(res.body.byStatus).toEqual({ ...allZero, Applied: 2, Interview: 1, Rejected: 1 });
+  });
+
+  it('returns zeros for a user with no applications', async () => {
+    const res = await getStats(ashaToken);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ total: 0, byStatus: allZero, followUps: [] });
+  });
+
+  it('never includes another user\'s applications', async () => {
+    await add(ashaId, { company: 'Globex', status: 'Interview', followUpDate: '2026-12-25' });
+    await add(bobId, { company: 'BobCorp', status: 'Applied', followUpDate: '2026-12-20' });
+    await add(bobId, { company: 'BobCorp', status: 'Interview' });
+
+    const res = await getStats(ashaToken);
+
+    expect(res.body.total).toBe(1);
+    expect(res.body.byStatus).toEqual({ ...allZero, Interview: 1 });
+    expect(res.body.followUps.map((a) => a.company)).toEqual(['Globex']);
+  });
+
+  it('lists open follow-ups, earliest first', async () => {
+    await add(ashaId, { company: 'Last', status: 'Interview', followUpDate: '2026-12-25' });
+    await add(ashaId, { company: 'First', status: 'Applied', followUpDate: '2020-01-01' });
+    await add(ashaId, { company: 'Middle', status: 'OA', followUpDate: '2026-12-20' });
+    await add(ashaId, { company: 'Offered', status: 'Offer', followUpDate: '2026-12-21' });
+    await add(ashaId, { company: 'Closed', status: 'Rejected', followUpDate: '2026-12-22' });
+    await add(ashaId, { company: 'No date', status: 'Applied' });
+
+    const res = await getStats(ashaToken);
+
+    expect(res.body.followUps.map((a) => a.company)).toEqual(['First', 'Middle', 'Last']);
+    expect(res.body.total).toBe(6); // the others are still counted
+  });
+
+  it('returns each follow-up as a whole application', async () => {
+    const { id } = await add(ashaId, { followUpDate: '2026-12-20', notes: 'Referred by Sam' });
+
+    const res = await getStats(ashaToken);
+
+    expect(res.body.followUps).toEqual([(await getApplication(ashaToken, id)).body]);
+  });
+
+  it('rejects a request without a token', async () => {
+    expect((await request(app).get('/api/applications/stats')).status).toBe(401);
   });
 });
 

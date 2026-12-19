@@ -66,6 +66,41 @@ describe('logging in', () => {
   })
 })
 
+describe('the dashboard', () => {
+  const byStatus = { Applied: 0, OA: 0, Interview: 0, Offer: 0, Rejected: 0 }
+  const replies = {
+    ...emptyList,
+    'get /auth/me': [200, { user: asha }],
+    'get /applications/stats': [200, { total: 0, byStatus, followUps: [] }],
+  }
+  const link = (name) => screen.getByRole('link', { name })
+
+  it('sends a visitor to the login page', () => {
+    fakeApi({})
+    renderApp('/dashboard')
+
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+  })
+
+  it('can be opened from the header, which marks the current page', async () => {
+    saveToken('abc')
+    fakeApi(replies)
+    renderApp('/')
+
+    expect(await screen.findByRole('heading', { name: 'My applications' })).toBeInTheDocument()
+    expect(link('Board')).toHaveAttribute('aria-current', 'page')
+    expect(link('Dashboard')).not.toHaveAttribute('aria-current')
+
+    await userEvent.click(link('Dashboard'))
+    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(link('Dashboard')).toHaveAttribute('aria-current', 'page')
+    expect(link('Board')).not.toHaveAttribute('aria-current')
+
+    await userEvent.click(link('Board'))
+    expect(screen.getByRole('heading', { name: 'My applications' })).toBeInTheDocument()
+  })
+})
+
 describe('registering', () => {
   it('checks the form before sending anything', async () => {
     const adapter = fakeApi({})
