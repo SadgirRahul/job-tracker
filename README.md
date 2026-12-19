@@ -16,7 +16,7 @@ When you apply to dozens of roles at once, details get lost in spreadsheets, ema
 | Add, view, edit and delete applications | Done |
 | Pipeline board: drag a card between Applied, OA, Interview, Offer and Rejected (or use its status menu) | Done |
 | Search, filter by status, sort by date | Done |
-| Dashboard: count per status, upcoming follow-ups | TODO |
+| Dashboard: response rate, count per status, overdue and upcoming follow-ups | Done |
 | Validation on both client and server, with clear error messages | Done |
 
 ## Main user workflows
@@ -89,6 +89,7 @@ job-tracker/
 | GET | `/api/auth/me` | Yes | The logged-in user |
 | POST | `/api/applications` | Yes | Add an application |
 | GET | `/api/applications` | Yes | List your applications. Optional: `?status=`, `?search=` (company or role), `?sort=newest\|oldest` |
+| GET | `/api/applications/stats` | Yes | Dashboard numbers: total, count per status, open follow-ups |
 | GET | `/api/applications/:id` | Yes | One of your applications |
 | PATCH | `/api/applications/:id` | Yes | Change only the fields you send; `""` clears an optional field |
 | DELETE | `/api/applications/:id` | Yes | Delete an application |
@@ -163,7 +164,23 @@ TODO: list what the tests cover, and the manual checks done for the main workflo
 
 ## Screenshots / demo
 
-TODO: add screenshots in `docs/screenshots/` and a link to a short demo video.
+The data shown is made up.
+
+**Pipeline board:** drag a card to another column to change its status.
+
+![Pipeline board with a column for each status](docs/screenshots/board.png)
+
+**Dashboard:** totals, response rate, count per status and follow-ups, with overdue ones first.
+
+![Dashboard with totals, status bars and follow-ups](docs/screenshots/dashboard.png)
+
+**Edit form**
+
+![Pop-up form for editing an application](docs/screenshots/edit.png)
+
+**List view:** search, status filter and sorting.
+
+![List view filtered to interviews](docs/screenshots/list.png)
 
 ## AI development experience: Code0
 
@@ -173,7 +190,7 @@ TODO: after development, summarize how Code0 was used. Pick 3–5 entries from [
 - what I verified or changed myself
 - the outcome
 
-**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. Code0 built the first version of the create and list routes for applications; Claude Code reviewed them, then fixed and reorganized them (dates, blank fields, list query validation, separate controller and validators, extra tests). Code0 wrote the view, edit and delete routes. Claude Code also wrote the login, register and applications pages (including the pipeline board), the client-side auth code and their tests. TODO: add anything else.
+**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. Code0 built the first version of the create and list routes for applications; Claude Code reviewed them, then fixed and reorganized them (dates, blank fields, list query validation, separate controller and validators, extra tests). Code0 wrote the view, edit and delete routes, and the dashboard (API and page). Claude Code also wrote the login, register and applications pages (including the pipeline board), the client-side auth code and their tests. TODO: add anything else.
 
 ## Known limitations
 
