@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const mongoose = require('mongoose');
 const authRoutes = require('./routes/authRoutes');
+const applicationRoutes = require('./routes/applicationRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 // The Express app is built here and exported WITHOUT calling listen().
@@ -26,7 +27,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
-// TODO: app.use('/api/applications', applicationRoutes);
+app.use('/api/applications', applicationRoutes);
 
 // These must come after every route.
 app.use(notFound);
