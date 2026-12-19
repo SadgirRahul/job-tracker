@@ -12,7 +12,7 @@ When you apply to dozens of roles at once, details get lost in spreadsheets, ema
 
 | Feature | Status |
 |---|---|
-| Register and log in (JWT auth, hashed passwords) | TODO |
+| Register and log in (JWT auth, hashed passwords) | API done, pages TODO |
 | Add, view, edit and delete applications | TODO |
 | Status pipeline: Applied → OA → Interview → Offer / Rejected | TODO |
 | Search, filter by status, sort by date | TODO |
@@ -79,15 +79,33 @@ job-tracker/
 
 ### API endpoints
 
-TODO: fill in as the routes are built.
-
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | GET | `/api/health` | No | API and database status |
+| POST | `/api/auth/register` | No | Create an account; returns a token and the user |
+| POST | `/api/auth/login` | No | Log in; returns a token and the user |
+| GET | `/api/auth/me` | Yes | The logged-in user |
+
+Routes marked "Yes" need the header `Authorization: Bearer <token>`.
 
 ### Error responses
 
-TODO: document the JSON error format the API returns.
+Every error is JSON with a `message`. Validation errors also list each field:
+
+```json
+{
+  "message": "Validation failed",
+  "errors": [{ "field": "email", "message": "Email is not valid" }]
+}
+```
+
+| Status | Meaning |
+|---|---|
+| 400 | Invalid input or malformed JSON |
+| 401 | Not logged in, session expired, or wrong email or password |
+| 404 | Not found |
+| 409 | Email already registered |
+| 500 | Unexpected server error (details are logged, not returned) |
 
 ## Getting started
 
@@ -148,11 +166,14 @@ TODO: after development, summarize how Code0 was used. Pick 3–5 entries from [
 - what I verified or changed myself
 - the outcome
 
-**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`). TODO: add anything else.
+**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. TODO: add anything else.
 
 ## Known limitations
 
-TODO: list them honestly as you find them.
+- Login attempts are not rate limited.
+- Logging out only removes the token from the browser; the token itself stays valid until it expires.
+
+TODO: add others as you find them.
 
 ## Future improvements
 

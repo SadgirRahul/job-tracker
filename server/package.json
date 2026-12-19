@@ -33,7 +33,8 @@
   },
   "jest": {
     "testEnvironment": "node",
-    "testTimeout": 60000
+    "testTimeout": 60000,
+    "setupFiles": ["./tests/helpers/env.js"]
   },
   "config": {
     "mongodbMemoryServer": {

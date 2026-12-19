@@ -3,6 +3,8 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const mongoose = require('mongoose');
+const authRoutes = require('./routes/authRoutes');
+const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 // The Express app is built here and exported WITHOUT calling listen().
 // server.js starts it for real; tests import it directly and drive it with Supertest.
@@ -23,11 +25,11 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// TODO: mount feature routes here, e.g.
-//   app.use('/api/auth', authRoutes);
-//   app.use('/api/applications', applicationRoutes);
+app.use('/api/auth', authRoutes);
+// TODO: app.use('/api/applications', applicationRoutes);
 
-// TODO: add a 404 handler for unknown routes and a central error handler (in middleware/).
-//   Express 5 forwards errors from async route handlers to the error handler automatically.
+// These must come after every route.
+app.use(notFound);
+app.use(errorHandler);
 
 module.exports = app;
