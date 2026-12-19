@@ -18,6 +18,20 @@ const createApplication = (token, body) =>
 const listApplications = (token, query = '') =>
   request(app).get(`/api/applications${query}`).set('Authorization', `Bearer ${token}`);
 
+const getApplication = (token, id) =>
+  request(app).get(`/api/applications/${id}`).set('Authorization', `Bearer ${token}`);
+
+const updateApplication = (token, id, body) =>
+  request(app).patch(`/api/applications/${id}`).set('Authorization', `Bearer ${token}`).send(body);
+
+const deleteApplication = (token, id) =>
+  request(app).delete(`/api/applications/${id}`).set('Authorization', `Bearer ${token}`);
+
+const followUpError = {
+  message: 'Validation failed',
+  errors: [{ field: 'followUpDate', message: 'Follow-up date cannot be before the applied date' }],
+};
+
 beforeAll(async () => {
   await db.connect();
   await User.init();
@@ -109,6 +123,32 @@ describe('POST /api/applications', () => {
     expect(res.body).not.toHaveProperty('followUpDate');
     expect(res.body).not.toHaveProperty('jobLink');
     expect(res.body).not.toHaveProperty('notes');
+  });
+
+  it('rejects a follow-up date before the applied date', async () => {
+    const dates = { appliedDate: '2026-11-02', followUpDate: '2026-11-01' };
+    const res = await createApplication(token, { company: 'Acme', role: 'Engineer', ...dates });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual(followUpError);
+    expect(await Application.countDocuments()).toBe(0);
+  });
+
+  it('compares the follow-up date with today when no applied date is sent', async () => {
+    const res = await createApplication(token, { company: 'Acme', role: 'Engineer', followUpDate: '2000-01-01' });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual(followUpError);
+  });
+
+  it.each([
+    ['the same day', '2026-11-01'],
+    ['an earlier time on the same day', '2026-11-01T18:00:00Z'],
+  ])('allows a follow-up on %s', async (_, appliedDate) => {
+    const dates = { appliedDate, followUpDate: '2026-11-01' };
+    const res = await createApplication(token, { company: 'Acme', role: 'Engineer', ...dates });
+
+    expect(res.status).toBe(201);
   });
 
   it('rejects a request without a token', async () => {
@@ -259,5 +299,231 @@ describe('GET /api/applications', () => {
     expect(res.body.length).toBe(2);
     expect(res.body[0].company).toBe('Acme');
     expect(res.body[1].company).toBe('Globex');
+  });
+});
+
+describe('/api/applications/:id', () => {
+  const details = {
+    company: 'Acme',
+    role: 'Engineer',
+    status: 'OA',
+    appliedDate: '2026-11-10',
+    followUpDate: '2026-11-20',
+    jobLink: 'https://acme.com/jobs/1',
+    notes: 'Referred by Sam',
+  };
+
+  let ashaToken;
+  let bobToken;
+  let id;
+
+  // The application as stored, for checking what a request did or did not change.
+  const saved = () => Application.findById(id).lean();
+
+  beforeEach(async () => {
+    ashaToken = await register(asha);
+    bobToken = await register(bob);
+    id = (await createApplication(ashaToken, details)).body._id;
+  });
+
+  describe.each([
+    ['GET', getApplication],
+    ['PATCH', (token, appId) => updateApplication(token, appId, { company: 'Changed' })],
+    ['DELETE', deleteApplication],
+  ])('%s', (method, send) => {
+    it('returns 404 for another user\'s application and leaves it unchanged', async () => {
+      const before = await saved();
+      const res = await send(bobToken, id);
+
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ message: 'Application not found' });
+      expect(await saved()).toEqual(before);
+    });
+
+    it.each([
+      ['an unknown id', '507f1f77bcf86cd799439011'],
+      ['an invalid id', 'not-an-id'],
+    ])('returns 404 for %s', async (_, badId) => {
+      const res = await send(ashaToken, badId);
+
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({ message: 'Application not found' });
+    });
+
+    it('rejects a request without a token', async () => {
+      const res = await request(app)[method.toLowerCase()](`/api/applications/${id}`);
+
+      expect(res.status).toBe(401);
+      expect(await saved()).not.toBeNull();
+    });
+  });
+
+  it('GET returns the application', async () => {
+    const res = await getApplication(ashaToken, id);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      ...details,
+      _id: id,
+      appliedDate: '2026-11-10T00:00:00.000Z',
+      followUpDate: '2026-11-20T00:00:00.000Z',
+    });
+  });
+
+  it('DELETE removes only that application and returns no body', async () => {
+    const other = await createApplication(ashaToken, { company: 'Globex', role: 'Designer' });
+    const res = await deleteApplication(ashaToken, id);
+
+    expect(res.status).toBe(204);
+    expect(res.text).toBe('');
+    expect((await Application.find()).map((a) => a.id)).toEqual([other.body._id]);
+  });
+
+  describe('PATCH', () => {
+    it('changes only the fields that were sent and returns the result', async () => {
+      const before = await saved();
+      const res = await updateApplication(ashaToken, id, { status: 'Interview', notes: '  Call on Monday ' });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ _id: id, company: 'Acme', status: 'Interview', notes: 'Call on Monday' });
+      expect(await saved()).toEqual({
+        ...before,
+        status: 'Interview',
+        notes: 'Call on Monday',
+        updatedAt: expect.any(Date),
+      });
+    });
+
+    it('can change every editable field', async () => {
+      const changes = {
+        company: 'Globex',
+        role: 'Designer',
+        status: 'Offer',
+        appliedDate: '2026-12-01',
+        followUpDate: '2026-12-05',
+        jobLink: 'http://globex.com/jobs/2',
+        notes: 'New notes',
+      };
+      const res = await updateApplication(ashaToken, id, changes);
+
+      expect(res.status).toBe(200);
+      expect(await saved()).toMatchObject({
+        ...changes,
+        appliedDate: new Date('2026-12-01'),
+        followUpDate: new Date('2026-12-05'),
+      });
+    });
+
+    it.each([
+      ['an empty body', {}],
+      ['no body', undefined],
+    ])('changes nothing when sent %s', async (_, body) => {
+      const before = await saved();
+      const res = await updateApplication(ashaToken, id, body);
+
+      expect(res.status).toBe(200);
+      expect(await saved()).toEqual(before);
+    });
+
+    it('never changes the owner', async () => {
+      const before = await saved();
+      const bobId = (await User.findOne({ email: bob.email })).id;
+      const res = await updateApplication(ashaToken, id, { user: bobId, company: 'Globex' });
+
+      expect(res.status).toBe(200);
+      expect(await saved()).toMatchObject({ user: before.user, company: 'Globex' });
+    });
+
+    it.each([
+      ['company', '', 'Company is required'],
+      ['company', '   ', 'Company is required'],
+      ['role', '', 'Role is required'],
+      ['role', '   ', 'Role is required'],
+      ['status', '', 'Invalid status'],
+      ['appliedDate', '', 'Applied date is required'],
+      ['appliedDate', '   ', 'Applied date is required'],
+    ])('rejects a blank %s: %j', async (field, value, message) => {
+      const before = await saved();
+      const res = await updateApplication(ashaToken, id, { [field]: value });
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ message: 'Validation failed', errors: [{ field, message }] });
+      expect(await saved()).toEqual(before);
+    });
+
+    it.each(['jobLink', 'notes', 'followUpDate'])('clears %s when it is blank', async (field) => {
+      const { [field]: removed, ...rest } = await saved();
+      const res = await updateApplication(ashaToken, id, { [field]: '' });
+
+      expect(removed).toBeDefined();
+      expect(res.status).toBe(200);
+      expect(res.body).not.toHaveProperty(field);
+      expect(await saved()).toEqual({ ...rest, updatedAt: expect.any(Date) });
+    });
+
+    it.each([
+      ['company', 'a'.repeat(101), 'Company cannot be longer than 100 characters'],
+      ['role', 'a'.repeat(101), 'Role cannot be longer than 100 characters'],
+      ['notes', 'a'.repeat(2001), 'Notes cannot be longer than 2000 characters'],
+      ['status', 'Nope', 'Invalid status'],
+      ['jobLink', 'javascript:alert(1)', 'Job link must be a valid http or https URL'],
+      ['appliedDate', '2026-02-30', 'Applied date must be a valid date (YYYY-MM-DD)'],
+      ['followUpDate', 'banana', 'Follow-up date must be a valid date (YYYY-MM-DD)'],
+      ['notes', null, 'Notes must be a string'],
+    ])('applies the same limits as create to %s', async (field, value, message) => {
+      const before = await saved();
+      const res = await updateApplication(ashaToken, id, { [field]: value });
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ message: 'Validation failed', errors: [{ field, message }] });
+      expect(await saved()).toEqual(before);
+    });
+
+    // Saved dates: applied 10 November, follow-up 20 November.
+    it.each([
+      ['both dates', { appliedDate: '2026-12-02', followUpDate: '2026-12-01' }],
+      ['only a follow-up before the saved applied date', { followUpDate: '2026-11-09' }],
+      ['only an applied date after the saved follow-up', { appliedDate: '2026-11-21' }],
+    ])('rejects dates in the wrong order: %s', async (_, dates) => {
+      const before = await saved();
+      const res = await updateApplication(ashaToken, id, dates);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual(followUpError);
+      expect(await saved()).toEqual(before);
+    });
+
+    it.each([
+      ['both dates', { appliedDate: '2026-12-01T18:00:00Z', followUpDate: '2026-12-01' }],
+      ['only the follow-up date', { followUpDate: '2026-11-10' }],
+      ['only the applied date', { appliedDate: '2026-11-20T18:00:00Z' }],
+    ])('allows both dates on the same day: %s', async (_, dates) => {
+      expect((await updateApplication(ashaToken, id, dates)).status).toBe(200);
+    });
+
+    it('allows a later applied date when the follow-up date is cleared', async () => {
+      const res = await updateApplication(ashaToken, id, { appliedDate: '2026-12-01', followUpDate: '' });
+
+      expect(res.status).toBe(200);
+      expect(res.body).not.toHaveProperty('followUpDate');
+    });
+
+    describe('when the saved dates are already in the wrong order', () => {
+      beforeEach(() => Application.updateOne({ _id: id }, { followUpDate: new Date('2026-11-01') }));
+
+      it('still allows changes to other fields', async () => {
+        const res = await updateApplication(ashaToken, id, { status: 'Rejected' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.status).toBe('Rejected');
+      });
+
+      it('rejects a date that leaves them in the wrong order, even if it is unchanged', async () => {
+        const res = await updateApplication(ashaToken, id, { followUpDate: '2026-11-01' });
+
+        expect(res.status).toBe(400);
+        expect(res.body).toEqual(followUpError);
+      });
+    });
   });
 });

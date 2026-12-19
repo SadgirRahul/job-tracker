@@ -1,8 +1,14 @@
 const express = require('express');
-const { createApplication, listApplications } = require('../controllers/applicationController');
+const {
+  createApplication,
+  listApplications,
+  getApplication,
+  updateApplication,
+  deleteApplication,
+} = require('../controllers/applicationController');
 const requireAuth = require('../middleware/auth');
 const validate = require('../middleware/validate');
-const { createRules, listRules } = require('../validators/applicationValidators');
+const { createRules, updateRules, listRules } =require('../validators/applicationValidators');
 
 const router = express.Router();
 
@@ -11,5 +17,8 @@ router.use(requireAuth);
 
 router.post('/', createRules, validate, createApplication);
 router.get('/', listRules, validate, listApplications);
+router.get('/:id', getApplication);
+router.patch('/:id', updateRules, validate, updateApplication);
+router.delete('/:id', deleteApplication);
 
 module.exports = router;
