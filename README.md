@@ -12,7 +12,7 @@ When you apply to dozens of roles at once, details get lost in spreadsheets, ema
 
 | Feature | Status |
 |---|---|
-| Register and log in (JWT auth, hashed passwords) | API done, pages TODO |
+| Register and log in (JWT auth, hashed passwords) | Done |
 | Add, view, edit and delete applications | TODO |
 | Status pipeline: Applied → OA → Interview → Offer / Rejected | TODO |
 | Search, filter by status, sort by date | TODO |
@@ -168,11 +168,12 @@ TODO: after development, summarize how Code0 was used. Pick 3–5 entries from [
 - what I verified or changed myself
 - the outcome
 
-**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. Code0 built the first version of the create and list routes for applications; Claude Code reviewed them, then fixed and reorganized them (dates, blank fields, list query validation, separate controller and validators, extra tests). TODO: add anything else.
+**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. Code0 built the first version of the create and list routes for applications; Claude Code reviewed them, then fixed and reorganized them (dates, blank fields, list query validation, separate controller and validators, extra tests). Claude Code also wrote the login and register pages, the client-side auth code and their tests. TODO: add anything else.
 
 ## Known limitations
 
 - Login attempts are not rate limited.
+- The login token is kept in `localStorage`, so a script injected into the page could read it. An HttpOnly cookie would be safer but needs CSRF protection.
 - Logging out only removes the token from the browser; the token itself stays valid until it expires.
 
 TODO: add others as you find them.
