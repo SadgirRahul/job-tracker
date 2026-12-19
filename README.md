@@ -2,7 +2,7 @@
 
 A full-stack MERN app for tracking job and internship applications, from "Applied" through interviews to an offer or rejection.
 
-> **Status:** in development. Sections marked TODO are filled in as the features are built.
+> **Status:** all planned features are built and tested. See [Known limitations](#known-limitations).
 
 ## The problem
 
@@ -123,7 +123,7 @@ Every error is JSON with a `message`. Validation errors also list each field:
 
 ### 1. Clone and install
 ```bash
-git clone <repo-url>
+git clone https://github.com/SadgirRahul/job-tracker.git
 cd job-tracker
 npm run install:all
 ```
@@ -160,7 +160,15 @@ The API tests start a throwaway in-memory MongoDB, so they never touch your real
 
 Jest runs with Node's `--experimental-vm-modules` flag. The MongoDB driver loads Node's `os` module with a dynamic `import()`, which Jest's sandbox only allows with that flag. Without it the driver sends an empty handshake and MongoDB refuses the connection ("Missing required sub-document 'driver' in the client metadata document").
 
-TODO: list what the tests cover, and the manual checks done for the main workflows.
+What the automated tests cover (114 for the API, 35 for the client):
+
+- **Accounts:** registering, logging in, duplicate emails, wrong passwords, and missing, expired or forged tokens
+- **Applications:** creating, listing, searching, filtering, sorting, editing and deleting, plus the validation rules
+- **Privacy:** one user can't see, count, change or delete another user's applications
+- **Pages:** form errors, moving a card and undoing the move if saving fails, the delete confirmation, and the dashboard with no data
+- **Dates:** "overdue" and "due today" just before and just after midnight
+
+The main workflows were also run in Microsoft Edge against the real API with a scripted browser: registering, logging in, adding, dragging, editing, deleting, searching and the dashboard, at desktop and phone widths.
 
 ## Screenshots / demo
 
@@ -184,22 +192,57 @@ The data shown is made up.
 
 ## AI development experience: Code0
 
-TODO: after development, summarize how Code0 was used. Pick 3–5 entries from [CODE0_LOG.md](CODE0_LOG.md), and for each one describe:
-- the task
-- how Code0 helped
-- what I verified or changed myself
-- the outcome
+I used Code0 for four development tasks. Full entries, with prompts and screenshots, are in [CODE0_LOG.md](CODE0_LOG.md).
 
-**Other AI tools:** The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. Code0 built the first version of the create and list routes for applications; Claude Code reviewed them, then fixed and reorganized them (dates, blank fields, list query validation, separate controller and validators, extra tests). Code0 wrote the view, edit and delete routes, and the dashboard (API and page). Claude Code also wrote the login, register and applications pages (including the pipeline board), the client-side auth code and their tests. TODO: add anything else.
+### 1. Tests for the database models
+- **Task:** write Jest tests for the User and Application models.
+- **How Code0 helped:** it wrote 9 tests covering password hashing, unique emails and the validation rules.
+- **What was checked:** a review with Claude Code found that the rejection tests passed for any error, even the wrong one. I sent this back to Code0, which made each test check the specific field or error code.
+- **Outcome:** `server/tests/models.test.js`, commit `17d75e2`.
+
+### 2. API to create and list applications
+- **Task:** add routes with validation, search, a status filter and sorting.
+- **How Code0 helped:** it wrote working routes and 13 tests, and kept each user's data separate.
+- **What was checked:** The review found problems the passing tests had missed: dates were silently dropped, a repeated search parameter crashed the request, and a blank job link was rejected. After the fixes, I added an application on the site and tried the search and status filter.
+- **Outcome:** Code0's version is commit `ecfabea`. Claude Code made the fixes in `50e23df`.
+
+### 3. API to view, edit and delete an application
+- **Task:** add the three routes, and fix a bug that allowed a follow-up date before the applied date.
+- **How Code0 helped:** it wrote a plan, which I approved, then the routes, the fix and 50 tests.
+- **What was checked:** the review found no bugs. Breaking four of the main rules on purpose made Code0's tests fail each time, as they should.
+- **Outcome:** commit `bfbdaef`.
+
+### 4. Dashboard
+- **Task:** add a statistics route and a page with the response rate, a bar for each status, and follow-ups.
+- **How Code0 helped:** it planned and built both the API and the page, and pointed out that it couldn't check the phone layout itself.
+- **What was checked:** the review tested the page in a browser at desktop and phone widths and found no bugs.
+- **Outcome:** commit `f2757ae`.
+
+### What stood out
+- **Passing tests were not enough.** In task 2, all 40 tests passed while the dates were being lost.
+- **Detailed prompts gave better results.** Tasks 3 and 4 listed exact rules and edge cases, and their reviews found no bugs. They also used a different AI model, so the prompts may not be the only reason.
+- **Free models have limits.** Code0 reached OpenRouter's limit of 50 free requests a day, so tasks 3 and 4 used Claude Code as Code0's AI provider.
+
+### Other AI tools
+
+Much of this project was written with Claude Code, separately from Code0. The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. Code0 built the first version of the create and list routes for applications; Claude Code reviewed them, then fixed and reorganized them (dates, blank fields, list query validation, separate controller and validators, extra tests). Code0 wrote the view, edit and delete routes, and the dashboard (API and page). Claude Code also wrote the login, register and applications pages (including the pipeline board), the client-side auth code and their tests.
+
+Claude Code also drafted the prompts I gave Code0, reviewed Code0's work, and helped write this README and the log.
 
 ## Known limitations
 
 - Login attempts are not rate limited.
 - The login token is kept in `localStorage`, so a script injected into the page could read it. An HttpOnly cookie would be safer but needs CSRF protection.
 - Logging out only removes the token from the browser; the token itself stays valid until it expires.
-
-TODO: add others as you find them.
+- There is no password reset, and email addresses aren't verified.
+- The list loads every application at once, with no paging. That is fine for hundreds, but not for many thousands.
+- Dragging cards needs a mouse. On phones and with a keyboard, use the status menu on each card.
+- Only the current status is stored, not its history, so the response rate can't show how far a rejected application got.
 
 ## Future improvements
 
-TODO
+- Keep a history of status changes, to show how long each stage takes
+- Email reminders for follow-ups
+- Export applications to CSV
+- Limit repeated login attempts, and add password reset
+- Deploy the app and run the tests automatically on every push

@@ -1,24 +1,49 @@
 # Code0 Development Log
 
-A running record of how the Code0 VS Code extension was used while building this project.
-Fill in an entry right after each session while the details are fresh, and save a screenshot of the Code0 chat in `docs/screenshots/code0/`.
-The best 3–5 entries go into the "AI Development Experience" section of the README.
+How the Code0 VS Code extension was used while building this project. Each entry separates what I did from what a review with Claude Code found. I also used Claude Code to draft the prompts and to help write this log.
 
 ---
 
-## Template
+## 1. Tests for the User and Application models
+- **Date / time:** 19 Dec 2026, about 10:45–11:30
+- **Area:** Testing
+- **AI provider in Code0:** OpenRouter (free models)
+- **What I asked Code0:** Write Jest tests for both models, changing no other file.
+- **What Code0 produced or suggested:** 9 tests covering password hashing and hiding, unique emails, and the Application rules.
+- **What I verified or changed myself:** I sent the problem described below back to Code0 and asked it for a fix. The testing was done in the Claude Code review.
+- **What the Claude Code review found:** the rejection tests passed for any error, even the wrong one. I sent this back to Code0, which made each test check the specific field or error code.
+- **Outcome:** `server/tests/models.test.js`, commit `17d75e2`. All 27 server tests passed.
+- **Screenshots:** [prompt](docs/screenshots/code0/01-model-tests.png), [follow-up fix](docs/screenshots/code0/01-model-tests-fix.png)
 
-### <number>. <Short task title>
-- **Date / time:**
-- **Area:** Backend model / API route / React component / Debugging / Testing / Refactoring
-- **What I asked Code0:** (the prompt, or a short summary of it)
-- **What Code0 produced or suggested:**
-- **What I verified or changed myself:** (read the code, ran tests, checked in Postman or the browser, fixed mistakes it made, rejected suggestions and why)
-- **Outcome:** (what ended up in the code: file names, commit hash)
-- **Screenshot:** `docs/screenshots/code0/<file>.png`
+## 2. API to create and list applications
+- **Date / time:** 19 Dec 2026, about 11:35–12:10
+- **Area:** API routes
+- **AI provider in Code0:** OpenRouter (free models)
+- **What I asked Code0:** Add routes to create and list applications for the logged-in user, with validation, search, status filter, sorting and tests.
+- **What Code0 produced or suggested:** Working routes and 13 tests. Users could only see their own applications.
+- **What I verified or changed myself:** After the fixes, I used it on the running site: I registered, added an application, searched and filtered by status.
+- **What the Claude Code review found:** all tests passed, but the applied and follow-up dates were silently dropped, a repeated search parameter caused a 500 error, and a blank job link was rejected. I planned to have Code0 fix these, but its connection to OpenRouter failed, so Claude Code made the fixes.
+- **Outcome:** Code0's version is commit `ecfabea`; the fixes are commit `50e23df`.
+- **Screenshot:** [result](docs/screenshots/code0/02-applications-api.png)
 
----
+## 3. API to view, edit and delete an application
+- **Date / time:** 19 Dec 2026, about 17:25–17:40
+- **Area:** API routes / bug fix
+- **AI provider in Code0:** Claude Code. I switched after reaching OpenRouter's limit of 50 free requests a day ([screenshot](docs/screenshots/code0/openrouter-daily-limit.png)).
+- **What I asked Code0:** Add the three routes, make sure users can't reach each other's applications, and reject a follow-up date before the applied date. That bug showed up in an entry I made while trying the app.
+- **What Code0 produced or suggested:** A written plan first, then, once I approved it, the routes, the date check and 50 tests.
+- **What I verified or changed myself:** I approved Code0's plan before it changed any code. The testing was done in the Claude Code review.
+- **What the Claude Code review found:** no bugs. Breaking four of the main rules on purpose made Code0's tests fail each time, as they should.
+- **Outcome:** commit `bfbdaef`. All 108 server tests passed.
+- **Screenshots:** [prompt](docs/screenshots/code0/03-edit-delete-api.png), [reading the code before planning](docs/screenshots/code0/03-edit-delete-api-reading.png)
 
-## Entries
-
-<!-- Add entries below as you work. -->
+## 4. Dashboard
+- **Date / time:** 19 Dec 2026, about 18:30–18:45
+- **Area:** API route / React page
+- **AI provider in Code0:** Claude Code
+- **What I asked Code0:** Add a statistics route and a dashboard page with the total, response rate, a bar for each status, and follow-ups marked as overdue, due today or upcoming.
+- **What Code0 produced or suggested:** A plan, then the route, the page, links in the header, and tests. It said it couldn't check the phone layout itself and asked for that to be checked in a browser.
+- **What I verified or changed myself:** I approved Code0's plan before it changed any code. The testing was done in the Claude Code review.
+- **What the Claude Code review found:** no bugs. It checked the phone layout in Edge at 360px wide, and nothing scrolled sideways.
+- **Outcome:** commit `f2757ae`. All 114 server tests and 35 client tests passed.
+- **Screenshot:** [result](docs/screenshots/code0/04-dashboard.png)
