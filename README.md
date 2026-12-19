@@ -232,7 +232,7 @@ I used Code0 for four development tasks. Full entries, with prompts and screensh
 ### 3. API to view, edit and delete an application
 - **Task:** add the three routes, and fix a bug that allowed a follow-up date before the applied date.
 - **How Code0 helped:** it wrote a plan, which I approved, then the routes, the fix and 50 tests.
-- **What was checked:** the review found no bugs. Breaking four of the main rules on purpose made Code0's tests fail each time, as they should. Dragging, editing and deleting also worked in a browser.
+- **What was checked:** on the site, I added two applications, edited one and moved another to Interview, and the changes were saved. The review found no bugs. Breaking four of the main rules on purpose made Code0's tests fail each time, as they should. Dragging, editing and deleting also worked in a browser.
 - **Outcome:** commit `bfbdaef`.
 
 ### 4. Dashboard

@@ -32,7 +32,7 @@ How the Code0 VS Code extension was used while building this project. Each entry
 - **AI provider in Code0:** Claude Code. I switched after reaching OpenRouter's limit of 50 free requests a day ([screenshot](docs/screenshots/code0/openrouter-daily-limit.png)).
 - **What I asked Code0:** Add the three routes, make sure users can't reach each other's applications, and reject a follow-up date before the applied date. That bug showed up in an entry I made while trying the app.
 - **What Code0 produced or suggested:** A written plan first, then, once I approved it, the routes, the date check and 50 tests.
-- **What I verified or changed myself:** I approved Code0's plan before it changed any code. The testing was done in the Claude Code review.
+- **What I verified or changed myself:** I approved Code0's plan before it changed any code. Afterwards I used it on the running site: I added two applications, edited one and moved another to Interview on the board. The changes were saved. Deleting was tested in the Claude Code review.
 - **What the Claude Code review found:** no bugs. Breaking four of the main rules on purpose made Code0's tests fail each time, as they should. Dragging, editing and deleting cards in a browser all saved correctly, and a follow-up date before the applied date was refused.
 - **Outcome:** commit `bfbdaef`. All 108 server tests passed.
 - **Screenshots:** [prompt](docs/screenshots/code0/03-edit-delete-api.png), [reading the code before planning](docs/screenshots/code0/03-edit-delete-api-reading.png)
