@@ -27,6 +27,29 @@ When you apply to dozens of roles at once, details get lost in spreadsheets, ema
 4. The user searches and filters the list to find applications quickly.
 5. The dashboard shows how the search is going overall.
 
+## My role
+
+I chose the idea, directed the work, and decided what went into the app:
+
+- I picked a job application tracker because it solves a real problem for students applying to many roles.
+- When the first version felt too basic, I decided to add the pipeline board and the dashboard.
+- I ran the Code0 tasks, approved its plans before it changed any code, and sent problems back to be fixed.
+- I tried the app as a user. One of my own entries exposed a bug: a follow-up date could be earlier than the applied date.
+
+The code was written with AI tools, as described in [AI development experience](#ai-development-experience-code0).
+
+## Key decisions
+
+| Decision | Why |
+|---|---|
+| JWT login tokens | The API doesn't need to store sessions. The token only holds the user's id. |
+| Every query filters by the logged-in user | Nobody can reach another user's data. Trying returns 404, which doesn't reveal that the record exists. |
+| Validation in the form, the API and the database | The form gives quick feedback, and the API and database still protect the data if the form is bypassed. |
+| Search, filtering and sorting in the API | The browser only receives what it needs to show. |
+| Cards move before the save finishes | The board feels instant. If saving fails, the card goes back and a message appears. |
+| The browser's own drag and drop, and CSS bars | No extra libraries to load or maintain. |
+| "Overdue" is worked out in the browser | Only the browser knows the user's time zone. |
+
 ## Tech stack
 
 | Layer | Technology |
@@ -225,9 +248,7 @@ I used Code0 for four development tasks. Full entries, with prompts and screensh
 
 ### Other AI tools
 
-Much of this project was written with Claude Code, separately from Code0. The initial project setup (folder structure, packages, test configuration) was done with help from Claude Code, which also wrote the Mongoose models (`User.js`, `Application.js`), the auth API (routes, controller, validators, middleware, error handling) and its tests. Code0 built the first version of the create and list routes for applications; Claude Code reviewed them, then fixed and reorganized them (dates, blank fields, list query validation, separate controller and validators, extra tests). Code0 wrote the view, edit and delete routes, and the dashboard (API and page). Claude Code also wrote the login, register and applications pages (including the pipeline board), the client-side auth code and their tests.
-
-Claude Code also drafted the prompts I gave Code0, reviewed Code0's work, and helped write this README and the log.
+I also used Claude Code. It wrote the project setup, the models, the login system, the fixes in task 2 and the other pages, including the board. It also reviewed Code0's work and helped with the prompts and this documentation.
 
 ## Known limitations
 
